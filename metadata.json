@@ -1,0 +1,8 @@
+{
+  "name": "Stremlate Studio",
+  "description": "Studio template Streamlit interaktif untuk merancang, menguji widget data, dan men-deploy aplikasi analitik secara langsung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
