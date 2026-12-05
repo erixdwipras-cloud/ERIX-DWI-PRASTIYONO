@@ -3,9 +3,9 @@ import type { StremlateTemplate } from '../types/stremlate.ts';
 export const STREMLATE_TEMPLATES: StremlateTemplate[] = [
   {
     id: 'ammonia-30m',
-    name: 'Prediksi Amoniak 30 Menit',
+    name: 'Dashboard Forecasting Amonia - Erix',
     category: 'Sensor & IoT',
-    description: 'Pantau kadar amoniak (NH₃) 60 menit terakhir dan prediksi 30 menit ke depan beserta ambang batas aman.',
+    description: 'Pemantauan kadar amonia (NH₃) 60 menit terakhir dan forecasting 30 menit ke depan oleh Erix.',
     columns: ['waktu', 'skenario', 'status', 'amoniak_aktual', 'amoniak_prediksi', 'batas_aman', 'laju_per_5m'],
     rows: [
       { waktu: '-60m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.022, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.0 },
@@ -53,10 +53,10 @@ export const STREMLATE_TEMPLATES: StremlateTemplate[] = [
     script: `import streamlit as st
 import pandas as pd
 
-st.set_page_config(page_title="Prediksi Amoniak 30 Menit", layout="wide")
+st.set_page_config(page_title="Dashboard Forecasting Amonia - Erix", layout="wide")
 
-st.title("Prediksi Kadar Amoniak (NH₃) 30 Menit ke Depan")
-st.markdown("Pemantauan data sensor 60 menit terakhir serta proyeksi kadar amoniak 30 menit ke depan per interval 5 menit.")
+st.title("Dashboard Forecasting Amonia — Erix")
+st.markdown("Pemantauan data sensor 60 menit terakhir serta forecasting kadar amonia 30 menit ke depan per interval 5 menit.")
 
 skenario = st.sidebar.selectbox("Skenario Pemantauan", ["Tambak / Akuakultur", "IPAL / Air Limbah", "Ruang Industri / Udara"])
 ambang_aman = st.sidebar.slider("Ambang Batas Aman (ppm)", 0.02, 2.00, 0.05, 0.01)
