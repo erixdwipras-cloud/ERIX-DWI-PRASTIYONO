@@ -38,7 +38,9 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
       }
       const entry = grouped.get(xVal)!;
       for (const yk of numericYKeys) {
-        const num = Number(row[yk]);
+        const raw = row[yk];
+        if (raw === '' || raw === null || raw === undefined || typeof raw === 'boolean') continue;
+        const num = Number(raw);
         if (Number.isFinite(num)) {
           entry.sums[yk] = (entry.sums[yk] ?? 0) + num;
           entry.counts[yk] = (entry.counts[yk] ?? 0) + 1;
@@ -49,16 +51,19 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
     return Array.from(grouped.entries()).map(([label, entry]) => {
       const values: Record<string, number> = {};
       for (const yk of numericYKeys) {
+        const count = entry.counts[yk] ?? 0;
+        if (count === 0) continue;
         const isRate =
           yk.includes('persen') ||
           yk.includes('konversi') ||
           yk.includes('akurasi') ||
           yk.includes('efisiensi') ||
           yk.includes('latensi') ||
-          yk.includes('loss');
+          yk.includes('loss') ||
+          yk.includes('amoniak') ||
+          yk.includes('batas');
         const total = entry.sums[yk] ?? 0;
-        const count = entry.counts[yk] ?? 1;
-        values[yk] = isRate ? Number((total / count).toFixed(2)) : Number(total.toFixed(2));
+        values[yk] = isRate ? Number((total / count).toFixed(4)) : Number(total.toFixed(2));
       }
       return { label, values };
     });
@@ -84,7 +89,8 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
   let maxVal = 0;
   for (const pt of points) {
     for (const yk of numericYKeys) {
-      if (pt.values[yk] > maxVal) maxVal = pt.values[yk];
+      const v = pt.values[yk];
+      if (typeof v === 'number' && v > maxVal) maxVal = v;
     }
   }
   if (maxVal <= 0) maxVal = 10;
@@ -111,7 +117,8 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
 
   const formatTick = (val: number): string => {
     if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
-    if (val < 10 && val > 0) return val.toFixed(1);
+    if (val > 0 && val < 0.2) return val.toFixed(3);
+    if (val > 0 && val < 10) return val.toFixed(2);
     return Math.round(val).toString();
   };
 
@@ -134,15 +141,19 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
         {activePoint && (
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums dark:text-slate-300">
             <span className="font-semibold text-slate-900 dark:text-white">{activePoint.label}</span>
-            {numericYKeys.map((yk, idx) => (
-              <span key={yk} className="flex items-center gap-1.5 font-mono">
-                <span
-                  className="inline-block h-2 w-2 rounded-xs"
-                  style={{ backgroundColor: SERIES_COLORS[idx % SERIES_COLORS.length] }}
-                />
-                {activePoint.values[yk].toLocaleString('id-ID')}
-              </span>
-            ))}
+            {numericYKeys.map((yk, idx) => {
+              const v = activePoint.values[yk];
+              if (typeof v !== 'number') return null;
+              return (
+                <span key={yk} className="flex items-center gap-1.5 font-mono">
+                  <span
+                    className="inline-block h-2 w-2 rounded-xs"
+                    style={{ backgroundColor: SERIES_COLORS[idx % SERIES_COLORS.length] }}
+                  />
+                  {v.toLocaleString('id-ID', { maximumFractionDigits: 4 })}
+                </span>
+              );
+            })}
           </div>
         )}
       </div>
@@ -179,21 +190,26 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
           ))}
 
           {/* X-axis labels */}
-          {points.map((pt, idx) => (
-            <text
-              key={pt.label}
-              x={getX(idx)}
-              y={height - 10}
-              textAnchor="middle"
-              className={`font-sans text-[11px] ${
-                hoveredIndex === idx
-                  ? 'fill-slate-900 font-semibold dark:fill-white'
-                  : 'fill-slate-500 dark:fill-slate-400'
-              }`}
-            >
-              {pt.label}
-            </text>
-          ))}
+          {points.map((pt, idx) => {
+            if (points.length > 14 && idx % 2 === 1 && hoveredIndex !== idx) {
+              return null;
+            }
+            return (
+              <text
+                key={pt.label}
+                x={getX(idx)}
+                y={height - 10}
+                textAnchor="middle"
+                className={`font-sans text-[11px] ${
+                  hoveredIndex === idx
+                    ? 'fill-slate-900 font-semibold dark:fill-white'
+                    : 'fill-slate-500 dark:fill-slate-400'
+                }`}
+              >
+                {pt.label}
+              </text>
+            );
+          })}
 
           {/* Series rendering */}
           {type === 'bar_chart' ? (
@@ -206,7 +222,8 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
               return (
                 <g key={pt.label}>
                   {numericYKeys.map((yk, sIdx) => {
-                    const val = pt.values[yk] ?? 0;
+                    const val = pt.values[yk];
+                    if (typeof val !== 'number') return null;
                     const barY = getY(val);
                     const barH = Math.max(2, padTop + innerH - barY);
                     const color = SERIES_COLORS[sIdx % SERIES_COLORS.length];
@@ -229,10 +246,16 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
           ) : (
             numericYKeys.map((yk, sIdx) => {
               const color = SERIES_COLORS[sIdx % SERIES_COLORS.length];
-              const coords = points.map((pt, idx) => ({
-                x: getX(idx),
-                y: getY(pt.values[yk] ?? 0),
-              }));
+              const coords = points
+                .map((pt, idx) => {
+                  const v = pt.values[yk];
+                  if (typeof v !== 'number') return null;
+                  return { idx, x: getX(idx), y: getY(v) };
+                })
+                .filter((c): c is { idx: number; x: number; y: number } => c !== null);
+
+              if (coords.length === 0) return null;
+
               const linePath = coords
                 .map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
                 .join(' ');
@@ -252,15 +275,15 @@ export function StreamlitChart({ type, rows, xKey, yKeys }: StreamlitChartProps)
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
-                  {coords.map((c, idx) => (
+                  {coords.map((c) => (
                     <circle
-                      key={idx}
+                      key={c.idx}
                       cx={c.x}
                       cy={c.y}
-                      r={hoveredIndex === idx ? 5 : 3}
+                      r={hoveredIndex === c.idx ? 5 : 3}
                       fill={color}
                       className="stroke-white dark:stroke-slate-900"
-                      strokeWidth={hoveredIndex === idx ? 2 : 1.5}
+                      strokeWidth={hoveredIndex === c.idx ? 2 : 1.5}
                     />
                   ))}
                 </g>

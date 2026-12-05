@@ -1,108 +1,146 @@
 import pandas as pd
 import streamlit as st
 
+from ammonia_model import (
+    classify_ammonia_risk,
+    forecast_ammonia_30m,
+    generate_sample_sensor_data,
+)
+
 st.set_page_config(
-    page_title="Prediksi & Analitik Penjualan",
+    page_title="Prediksi Amoniak 30 Menit",
     layout="wide",
 )
 
-RAW_DATA = [
-    {"bulan": "Jan", "wilayah": "Jabodetabek", "pendapatan": 420, "pesanan": 1240, "pelanggan_baru": 310, "konversi": 3.4},
-    {"bulan": "Jan", "wilayah": "Jawa Barat", "pendapatan": 265, "pesanan": 820, "pelanggan_baru": 195, "konversi": 2.9},
-    {"bulan": "Jan", "wilayah": "Jawa Timur", "pendapatan": 290, "pesanan": 890, "pelanggan_baru": 215, "konversi": 3.1},
-    {"bulan": "Feb", "wilayah": "Jabodetabek", "pendapatan": 455, "pesanan": 1320, "pelanggan_baru": 340, "konversi": 3.6},
-    {"bulan": "Feb", "wilayah": "Jawa Barat", "pendapatan": 280, "pesanan": 860, "pelanggan_baru": 210, "konversi": 3.0},
-    {"bulan": "Feb", "wilayah": "Jawa Timur", "pendapatan": 315, "pesanan": 940, "pelanggan_baru": 230, "konversi": 3.2},
-    {"bulan": "Mar", "wilayah": "Jabodetabek", "pendapatan": 510, "pesanan": 1490, "pelanggan_baru": 390, "konversi": 3.8},
-    {"bulan": "Mar", "wilayah": "Jawa Barat", "pendapatan": 325, "pesanan": 980, "pelanggan_baru": 245, "konversi": 3.2},
-    {"bulan": "Mar", "wilayah": "Jawa Timur", "pendapatan": 350, "pesanan": 1050, "pelanggan_baru": 260, "konversi": 3.4},
-    {"bulan": "Apr", "wilayah": "Jabodetabek", "pendapatan": 495, "pesanan": 1410, "pelanggan_baru": 365, "konversi": 3.7},
-    {"bulan": "Apr", "wilayah": "Jawa Barat", "pendapatan": 310, "pesanan": 930, "pelanggan_baru": 225, "konversi": 3.1},
-    {"bulan": "Apr", "wilayah": "Jawa Timur", "pendapatan": 340, "pesanan": 1010, "pelanggan_baru": 248, "konversi": 3.3},
-    {"bulan": "Mei", "wilayah": "Jabodetabek", "pendapatan": 560, "pesanan": 1620, "pelanggan_baru": 420, "konversi": 4.1},
-    {"bulan": "Mei", "wilayah": "Jawa Barat", "pendapatan": 355, "pesanan": 1090, "pelanggan_baru": 275, "konversi": 3.5},
-    {"bulan": "Mei", "wilayah": "Jawa Timur", "pendapatan": 385, "pesanan": 1150, "pelanggan_baru": 290, "konversi": 3.6},
-    {"bulan": "Jun", "wilayah": "Jabodetabek", "pendapatan": 615, "pesanan": 1780, "pelanggan_baru": 460, "konversi": 4.3},
-    {"bulan": "Jun", "wilayah": "Jawa Barat", "pendapatan": 390, "pesanan": 1180, "pelanggan_baru": 295, "konversi": 3.7},
-    {"bulan": "Jun", "wilayah": "Jawa Timur", "pendapatan": 425, "pesanan": 1280, "pelanggan_baru": 325, "konversi": 3.9},
-    {"bulan": "Jul", "wilayah": "Jabodetabek", "pendapatan": 590, "pesanan": 1710, "pelanggan_baru": 430, "konversi": 4.1},
-    {"bulan": "Jul", "wilayah": "Jawa Barat", "pendapatan": 375, "pesanan": 1130, "pelanggan_baru": 280, "konversi": 3.5},
-    {"bulan": "Jul", "wilayah": "Jawa Timur", "pendapatan": 410, "pesanan": 1220, "pelanggan_baru": 305, "konversi": 3.7},
-    {"bulan": "Agu", "wilayah": "Jabodetabek", "pendapatan": 645, "pesanan": 1890, "pelanggan_baru": 495, "konversi": 4.5},
-    {"bulan": "Agu", "wilayah": "Jawa Barat", "pendapatan": 415, "pesanan": 1260, "pelanggan_baru": 320, "konversi": 3.8},
-    {"bulan": "Agu", "wilayah": "Jawa Timur", "pendapatan": 450, "pesanan": 1340, "pelanggan_baru": 340, "konversi": 4.0},
-]
-
-BULAN_ORDER = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu"]
-
-df = pd.DataFrame(RAW_DATA)
-df["bulan"] = pd.Categorical(df["bulan"], categories=BULAN_ORDER, ordered=True)
-
-st.title("Dashboard Prediksi & Analitik Penjualan")
+st.title("Prediksi Kadar Amoniak (NH₃) 30 Menit ke Depan")
 st.markdown(
-    "Pantau performa aktual lintas wilayah sekaligus simulasikan target pertumbuhan periode berikutnya."
+    "Pemantauan sensor historis 60 menit terakhir dan proyeksi 30 menit ke depan per interval 5 menit."
 )
 
-st.sidebar.header("Kontrol Filter & Prediksi")
-wilayah_opsi = ["Semua Wilayah"] + sorted(df["wilayah"].unique().tolist())
-wilayah = st.sidebar.selectbox("Pilih Wilayah", wilayah_opsi)
-min_pesanan = st.sidebar.slider("Minimum Pesanan Bulanan", 700, 1700, 800, 50)
-target_tumbuh = st.sidebar.slider("Simulasi Pertumbuhan Pendapatan (%)", -20, 50, 15, 5)
-tampilkan_tabel = st.sidebar.checkbox("Tampilkan Tabel Rincian", True)
+# --- Sidebar Kontrol ---
+st.sidebar.header("Pengaturan Sensor & Lingkungan")
 
-uploaded_csv = st.sidebar.file_uploader("Unggah CSV Kustom (opsional)", type=["csv"])
-if uploaded_csv is not None:
-    df_custom = pd.read_csv(uploaded_csv)
-    st.subheader("Pratinjau Dataset Kustom")
-    st.dataframe(df_custom, use_container_width=True)
-    st.stop()
-
-df_filtered = df[df["pesanan"] >= min_pesanan].copy()
-if wilayah != "Semua Wilayah":
-    df_filtered = df_filtered[df_filtered["wilayah"] == wilayah]
-
-if df_filtered.empty:
-    st.warning("Tidak ada data yang cocok dengan filter saat ini. Turunkan batas minimum pesanan.")
-    st.stop()
-
-df_filtered["proyeksi_pendapatan"] = (
-    df_filtered["pendapatan"] * (1 + target_tumbuh / 100.0)
-).round(1)
-
-total_pendapatan = int(df_filtered["pendapatan"].sum())
-total_proyeksi = int(df_filtered["proyeksi_pendapatan"].sum())
-total_pesanan = int(df_filtered["pesanan"].sum())
-rata_konversi = float(df_filtered["konversi"].mean())
-
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Pendapatan Aktual", f"Rp {total_pendapatan:,} Jt")
-col2.metric("Proyeksi Pendapatan", f"Rp {total_proyeksi:,} Jt", f"{target_tumbuh:+d}%")
-col3.metric("Total Pesanan", f"{total_pesanan:,}")
-col4.metric("Rata-rata Konversi", f"{rata_konversi:.2f}%")
-
-st.subheader("Tren Pendapatan Aktual vs Proyeksi (Juta IDR)")
-tren_df = (
-    df_filtered.groupby("bulan", observed=True)[["pendapatan", "proyeksi_pendapatan"]]
-    .sum()
-    .reset_index()
+skenario = st.sidebar.selectbox(
+    "Skenario Ambang Batas",
+    [
+        "Tambak / Akuakultur",
+        "IPAL / Air Limbah",
+        "Ruang Industri / Udara",
+    ],
 )
-st.line_chart(tren_df, x="bulan", y=["pendapatan", "proyeksi_pendapatan"])
 
-st.subheader("Volume Pesanan per Periode")
-pesanan_df = (
-    df_filtered.groupby("bulan", observed=True)[["pesanan", "pelanggan_baru"]]
-    .sum()
-    .reset_index()
+default_thresholds = {
+    "Tambak / Akuakultur": 0.05,
+    "IPAL / Air Limbah": 1.00,
+    "Ruang Industri / Udara": 25.0,
+}
+
+sumber_data = st.sidebar.radio(
+    "Sumber Data Sensor",
+    ["Simulasi Sensor 60 Menit", "Unggah CSV Sensor"],
 )
-st.bar_chart(pesanan_df, x="bulan", y=["pesanan", "pelanggan_baru"])
 
+df_hist = generate_sample_sensor_data(skenario)
+
+if sumber_data == "Unggah CSV Sensor":
+    uploaded = st.sidebar.file_uploader(
+        "Unggah file CSV (wajib ada kolom amoniak_ppm)",
+        type=["csv"],
+    )
+    if uploaded is not None:
+        df_uploaded = pd.read_csv(uploaded)
+        if "amoniak_ppm" not in df_uploaded.columns:
+            st.error("File CSV harus memiliki kolom bernama 'amoniak_ppm'.")
+            st.stop()
+        df_hist = df_uploaded
+
+default_limit = default_thresholds[skenario]
+max_limit = round(default_limit * 2.5, 4)
+step_limit = round(default_limit / 20.0, 4)
+
+ambang_aman = st.sidebar.slider(
+    "Ambang Batas Aman (ppm)",
+    min_value=round(default_limit * 0.2, 4),
+    max_value=max_limit,
+    value=default_limit,
+    step=max(0.001, step_limit),
+)
+
+ph_default = float(df_hist["ph"].iloc[-1]) if "ph" in df_hist.columns else 7.8
+suhu_default = float(df_hist["suhu_c"].iloc[-1]) if "suhu_c" in df_hist.columns else 29.0
+do_default = float(df_hist["do_mgl"].iloc[-1]) if "do_mgl" in df_hist.columns else 5.0
+
+ph_air = st.sidebar.slider("pH Saat Ini", 5.5, 9.5, round(ph_default, 1), 0.1)
+suhu_c = st.sidebar.slider("Suhu (°C)", 18.0, 40.0, round(suhu_default, 1), 0.5)
+do_mgl = st.sidebar.slider("Oksigen Terlarut / DO (mg/L)", 1.0, 10.0, round(do_default, 1), 0.2)
+tampilkan_tabel = st.sidebar.checkbox("Tampilkan Tabel Prediksi", True)
+
+# --- Jalankan Model Prediksi ---
+combined_df, forecast_df, summary = forecast_ammonia_30m(
+    df_hist=df_hist,
+    safe_threshold=ambang_aman,
+    ph_current=ph_air,
+    suhu_current=suhu_c,
+    do_current=do_mgl,
+    horizon_minutes=30,
+    step_minutes=5,
+)
+
+status_label, status_level, rekomendasi = classify_ammonia_risk(
+    summary["pred_30m_ppm"],
+    ambang_aman,
+)
+
+# --- KPI Metrics ---
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Amoniak Saat Ini", f"{summary['current_ppm']:.4f} ppm")
+c2.metric(
+    "Prediksi +30 Menit",
+    f"{summary['pred_30m_ppm']:.4f} ppm",
+    f"{summary['delta_pct']:+.1f}%",
+)
+c3.metric("Laju per 5 Menit", f"{summary['slope_per_5m']:+.4f} ppm")
+c4.metric("Ambang Batas Aman", f"{ambang_aman:.4f} ppm")
+
+# --- Peringatan Status ---
+if status_level == "error":
+    st.error(f"Status: {status_label} — {rekomendasi}")
+elif status_level == "warning":
+    st.warning(f"Status: {status_label} — {rekomendasi}")
+else:
+    st.success(f"Status: {status_label} — {rekomendasi}")
+
+# --- Grafik Utama: Aktual vs Prediksi 30 Menit ---
+st.subheader("Grafik Kadar Amoniak: Aktual (60m) & Prediksi (+30m)")
+chart_main = combined_df.set_index("Label Waktu")[
+    ["Aktual (ppm)", "Prediksi (ppm)", "Ambang Aman (ppm)"]
+]
+st.line_chart(chart_main)
+
+# --- Grafik Kedua: Rentang Ketidakpastian & Laju Perubahan ---
+col_left, col_right = st.columns(2)
+
+with col_left:
+    st.subheader("Rentang Keyakinan Prediksi (+5m s/d +30m)")
+    band_df = forecast_df.set_index("Jam")[
+        ["Batas Bawah (ppm)", "Prediksi (ppm)", "Batas Atas (ppm)"]
+    ]
+    st.area_chart(band_df)
+
+with col_right:
+    st.subheader("Laju Perubahan per 5 Menit (ppm)")
+    delta_df = combined_df.set_index("Label Waktu")[["Perubahan per 5 Menit"]]
+    st.bar_chart(delta_df)
+
+# --- Tabel Rincian & Ekspor ---
 if tampilkan_tabel:
-    st.subheader("Rincian Data & Hasil Proyeksi")
-    st.dataframe(df_filtered, use_container_width=True, hide_index=True)
-    csv_bytes = df_filtered.to_csv(index=False).encode("utf-8")
+    st.subheader("Tabel Proyeksi 30 Menit ke Depan")
+    st.dataframe(forecast_df, use_container_width=True, hide_index=True)
+
+    csv_export = forecast_df.to_csv(index=False).encode("utf-8")
     st.download_button(
-        label="Unduh Data Proyeksi (CSV)",
-        data=csv_bytes,
-        file_name="hasil_prediksi_erix.csv",
+        label="Unduh Hasil Prediksi 30 Menit (CSV)",
+        data=csv_export,
+        file_name="prediksi_amoniak_30_menit.csv",
         mime="text/csv",
     )

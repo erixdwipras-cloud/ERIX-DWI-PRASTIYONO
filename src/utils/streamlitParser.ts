@@ -251,7 +251,7 @@ export function applyWidgetFilters(
   blocks: ParsedBlock[],
   widgetValues: Record<string, string | number | boolean>
 ): DataRow[] {
-  let filtered = [...rows];
+  let filtered = rows.map((r) => ({ ...r }));
 
   // Apply selectbox filters against matching string columns
   for (const block of blocks) {
@@ -273,14 +273,28 @@ export function applyWidgetFilters(
     if (block.type === 'slider' && block.varName) {
       const val = Number(widgetValues[block.varName] ?? block.defaultValue ?? 0);
       const titleLower = (block.title || '').toLowerCase();
+      const varLower = block.varName.toLowerCase();
+
+      // Dynamic simulation sliders for ammonia forecasting (do not drop rows)
+      if (varLower.includes('ambang') || titleLower.includes('ambang')) {
+        if (columns.includes('batas_aman') && Number.isFinite(val)) {
+          filtered = filtered.map((r) => ({ ...r, batas_aman: val }));
+        }
+        continue;
+      }
+
+      if (varLower.includes('ph') || titleLower.includes('ph') || varLower.includes('suhu') || titleLower.includes('suhu')) {
+        continue;
+      }
+
       // Match numeric column referenced in slider title or varName
       const numericCols = columns.filter((col) => typeof rows[0]?.[col] === 'number');
       const matchedCol =
         numericCols.find(
           (col) =>
             titleLower.includes(col.replace(/_/g, ' ')) ||
-            block.varName?.toLowerCase().includes(col.toLowerCase()) ||
-            col.toLowerCase().includes(block.varName?.replace(/^min_/, '').toLowerCase() || '')
+            varLower.includes(col.toLowerCase()) ||
+            col.toLowerCase().includes(varLower.replace(/^min_/, '') || '')
         ) || numericCols[0];
 
       if (matchedCol && Number.isFinite(val)) {
@@ -298,6 +312,31 @@ export function applyWidgetFilters(
     }
   }
 
+  // Apply pH and Suhu simulation multipliers when ammonia columns exist
+  if (columns.includes('amoniak_prediksi')) {
+    const phBlock = blocks.find((b) => b.type === 'slider' && b.varName?.toLowerCase().includes('ph'));
+    const suhuBlock = blocks.find((b) => b.type === 'slider' && b.varName?.toLowerCase().includes('suhu'));
+    const phVal = phBlock ? Number(widgetValues[phBlock.varName || ''] ?? phBlock.defaultValue ?? 7.9) : 7.9;
+    const suhuVal = suhuBlock ? Number(widgetValues[suhuBlock.varName || ''] ?? suhuBlock.defaultValue ?? 29.0) : 29.0;
+
+    const phFactor = 1.0 + Math.max(-0.25, Math.min(0.45, (phVal - 7.9) * 0.18));
+    const suhuFactor = 1.0 + Math.max(-0.15, Math.min(0.30, (suhuVal - 29.0) * 0.04));
+    const multiplier = phFactor * suhuFactor;
+
+    if (Math.abs(multiplier - 1.0) > 0.001) {
+      filtered = filtered.map((r) => {
+        const predRaw = r.amoniak_prediksi;
+        if (typeof predRaw === 'number' && r.status === 'Prediksi') {
+          return {
+            ...r,
+            amoniak_prediksi: Number((predRaw * multiplier).toFixed(4)),
+          };
+        }
+        return r;
+      });
+    }
+  }
+
   return filtered;
 }
 
@@ -307,17 +346,52 @@ export function computeDynamicMetrics(
   allRows: DataRow[],
   columns: string[]
 ): MetricItem[] {
-  // If no filtering happened, return original template metrics cleanly;
-  // when filtered, dynamically recompute numeric sums/averages if columns align!
-  if (filteredRows.length === allRows.length) {
-    return baseMetrics;
-  }
   if (filteredRows.length === 0) {
     return baseMetrics.map((m) => ({
       ...m,
       fallbackValue: '0',
       fallbackDelta: '0%',
     }));
+  }
+
+  // Specialized live computation for Ammonia 30-Min forecast dataset
+  if (columns.includes('amoniak_prediksi') && columns.includes('amoniak_aktual')) {
+    const actualRows = filteredRows.filter((r) => typeof r.amoniak_aktual === 'number');
+    const predRows = filteredRows.filter((r) => typeof r.amoniak_prediksi === 'number');
+    const current = Number(actualRows[actualRows.length - 1]?.amoniak_aktual ?? 0);
+    const pred30 = Number(predRows[predRows.length - 1]?.amoniak_prediksi ?? current);
+    const limit = Number(filteredRows[0]?.batas_aman ?? 0.05);
+    const deltaPct = current > 0 ? ((pred30 - current) / current) * 100 : 0;
+    const slope5m = predRows.length > 1 ? (pred30 - current) / (predRows.length - 1) : 0;
+
+    return baseMetrics.map((m, idx) => {
+      if (idx === 0) return { ...m, fallbackValue: `${current.toFixed(4)} ppm` };
+      if (idx === 1) {
+        return {
+          ...m,
+          fallbackValue: `${pred30.toFixed(4)} ppm`,
+          fallbackDelta: `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}%`,
+        };
+      }
+      if (idx === 2) {
+        return {
+          ...m,
+          fallbackValue: `${slope5m >= 0 ? '+' : ''}${slope5m.toFixed(4)} ppm`,
+        };
+      }
+      if (idx === 3) {
+        return {
+          ...m,
+          fallbackValue: `${limit.toFixed(4)} ppm`,
+          fallbackDelta: pred30 >= limit ? 'Melewati Batas' : 'Dalam Batas',
+        };
+      }
+      return m;
+    });
+  }
+
+  if (filteredRows.length === allRows.length) {
+    return baseMetrics;
   }
 
   const ratio = filteredRows.length / Math.max(1, allRows.length);
@@ -328,7 +402,12 @@ export function computeDynamicMetrics(
     if (!col) return m;
     const sum = filteredRows.reduce((acc, row) => acc + Number(row[col] || 0), 0);
     const avg = sum / filteredRows.length;
-    const isPercent = m.fallbackValue.includes('%') || col.includes('persen') || col.includes('konversi') || col.includes('akurasi') || col.includes('efisiensi');
+    const isPercent =
+      m.fallbackValue.includes('%') ||
+      col.includes('persen') ||
+      col.includes('konversi') ||
+      col.includes('akurasi') ||
+      col.includes('efisiensi');
     const isCurrency = m.fallbackValue.includes('Rp');
     const isMs = m.fallbackValue.includes('ms');
 

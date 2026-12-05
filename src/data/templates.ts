@@ -2,6 +2,86 @@ import type { StremlateTemplate } from '../types/stremlate.ts';
 
 export const STREMLATE_TEMPLATES: StremlateTemplate[] = [
   {
+    id: 'ammonia-30m',
+    name: 'Prediksi Amoniak 30 Menit',
+    category: 'Sensor & IoT',
+    description: 'Pantau kadar amoniak (NH₃) 60 menit terakhir dan prediksi 30 menit ke depan beserta ambang batas aman.',
+    columns: ['waktu', 'skenario', 'status', 'amoniak_aktual', 'amoniak_prediksi', 'batas_aman', 'laju_per_5m'],
+    rows: [
+      { waktu: '-60m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.022, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.0 },
+      { waktu: '-50m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.024, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.002 },
+      { waktu: '-40m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.026, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.002 },
+      { waktu: '-30m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.029, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.003 },
+      { waktu: '-20m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.032, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.003 },
+      { waktu: '-10m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.035, amoniak_prediksi: '', batas_aman: 0.05, laju_per_5m: 0.003 },
+      { waktu: '0m', skenario: 'Tambak / Akuakultur', status: 'Aktual', amoniak_aktual: 0.039, amoniak_prediksi: 0.039, batas_aman: 0.05, laju_per_5m: 0.004 },
+      { waktu: '+5m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0412, batas_aman: 0.05, laju_per_5m: 0.0022 },
+      { waktu: '+10m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0434, batas_aman: 0.05, laju_per_5m: 0.0022 },
+      { waktu: '+15m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0456, batas_aman: 0.05, laju_per_5m: 0.0022 },
+      { waktu: '+20m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0478, batas_aman: 0.05, laju_per_5m: 0.0022 },
+      { waktu: '+25m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0501, batas_aman: 0.05, laju_per_5m: 0.0023 },
+      { waktu: '+30m', skenario: 'Tambak / Akuakultur', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.0523, batas_aman: 0.05, laju_per_5m: 0.0022 },
+
+      { waktu: '-60m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.62, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.0 },
+      { waktu: '-50m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.65, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.03 },
+      { waktu: '-40m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.70, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.05 },
+      { waktu: '-30m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.74, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.04 },
+      { waktu: '-20m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.79, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.05 },
+      { waktu: '-10m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.84, amoniak_prediksi: '', batas_aman: 1.0, laju_per_5m: 0.05 },
+      { waktu: '0m', skenario: 'IPAL / Air Limbah', status: 'Aktual', amoniak_aktual: 0.89, amoniak_prediksi: 0.89, batas_aman: 1.0, laju_per_5m: 0.05 },
+      { waktu: '+5m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.915, batas_aman: 1.0, laju_per_5m: 0.025 },
+      { waktu: '+10m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.941, batas_aman: 1.0, laju_per_5m: 0.026 },
+      { waktu: '+15m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.967, batas_aman: 1.0, laju_per_5m: 0.026 },
+      { waktu: '+20m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 0.994, batas_aman: 1.0, laju_per_5m: 0.027 },
+      { waktu: '+25m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 1.021, batas_aman: 1.0, laju_per_5m: 0.027 },
+      { waktu: '+30m', skenario: 'IPAL / Air Limbah', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 1.048, batas_aman: 1.0, laju_per_5m: 0.027 },
+
+      { waktu: '-60m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 14.2, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 0.0 },
+      { waktu: '-50m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 15.1, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 0.9 },
+      { waktu: '-40m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 16.3, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 1.2 },
+      { waktu: '-30m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 17.5, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 1.2 },
+      { waktu: '-20m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 18.7, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 1.2 },
+      { waktu: '-10m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 20.1, amoniak_prediksi: '', batas_aman: 25.0, laju_per_5m: 1.4 },
+      { waktu: '0m', skenario: 'Ruang Industri / Udara', status: 'Aktual', amoniak_aktual: 21.5, amoniak_prediksi: 21.5, batas_aman: 25.0, laju_per_5m: 1.4 },
+      { waktu: '+5m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 22.1, batas_aman: 25.0, laju_per_5m: 0.6 },
+      { waktu: '+10m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 22.7, batas_aman: 25.0, laju_per_5m: 0.6 },
+      { waktu: '+15m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 23.3, batas_aman: 25.0, laju_per_5m: 0.6 },
+      { waktu: '+20m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 23.9, batas_aman: 25.0, laju_per_5m: 0.6 },
+      { waktu: '+25m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 24.5, batas_aman: 25.0, laju_per_5m: 0.6 },
+      { waktu: '+30m', skenario: 'Ruang Industri / Udara', status: 'Prediksi', amoniak_aktual: '', amoniak_prediksi: 25.1, batas_aman: 25.0, laju_per_5m: 0.6 }
+    ],
+    script: `import streamlit as st
+import pandas as pd
+
+st.set_page_config(page_title="Prediksi Amoniak 30 Menit", layout="wide")
+
+st.title("Prediksi Kadar Amoniak (NH₃) 30 Menit ke Depan")
+st.markdown("Pemantauan data sensor 60 menit terakhir serta proyeksi kadar amoniak 30 menit ke depan per interval 5 menit.")
+
+skenario = st.sidebar.selectbox("Skenario Pemantauan", ["Tambak / Akuakultur", "IPAL / Air Limbah", "Ruang Industri / Udara"])
+ambang_aman = st.sidebar.slider("Ambang Batas Aman (ppm)", 0.02, 2.00, 0.05, 0.01)
+ph_air = st.sidebar.slider("pH Saat Ini", 6.0, 9.5, 7.9, 0.1)
+suhu_c = st.sidebar.slider("Suhu (°C)", 20.0, 38.0, 29.0, 0.5)
+tampilkan_tabel = st.sidebar.checkbox("Tampilkan Tabel Proyeksi", True)
+
+st.metric("Amoniak Saat Ini", "0.0390 ppm")
+st.metric("Prediksi +30 Menit", "0.0523 ppm", "+34.1%")
+st.metric("Laju per 5 Menit", "+0.0022 ppm")
+st.metric("Ambang Batas Aman", "0.0500 ppm", "Melewati Batas")
+
+st.header("Grafik Kadar Amoniak: Aktual vs Prediksi 30 Menit")
+st.line_chart(data, x="waktu", y=["amoniak_aktual", "amoniak_prediksi", "batas_aman"])
+
+st.subheader("Laju Perubahan Kadar Amoniak per Interval")
+st.bar_chart(data, x="waktu", y=["laju_per_5m"])
+
+st.warning("Jika proyeksi melewati batas aman, aktifkan aerasi penuh atau ventilasi dan sesuaikan pH/suhu di sidebar untuk melihat simulasinya.")
+
+if tampilkan_tabel:
+    st.subheader("Tabel Proyeksi Data Sensor")
+    st.dataframe(data)`
+  },
+  {
     id: 'retail-sales',
     name: 'Analisis Penjualan Ritel',
     category: 'E-Commerce',
